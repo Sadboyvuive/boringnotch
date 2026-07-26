@@ -1,0 +1,27 @@
+name: Build macOS App
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Select Xcode
+      run: sudo xcode-select -s /Applications/Xcode.app
+
+    - name: Build App
+      run: |
+        xcodebuild -scheme boringNotch -configuration Release -derivedDataPath build
+        mkdir -p output
+        cp -R build/Build/Products/Release/boringNotch.app output/
+
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: BoringNotch-SSD-Eject
+        path: output/boringNotch.app
