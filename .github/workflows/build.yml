@@ -18,19 +18,31 @@ jobs:
 
     - name: Build App with xcodebuild
       run: |
-        xcodebuild -project boringNotch.xcodeproj \
-                   -scheme boringNotch \
-                   -configuration Release \
-                   -derivedDataPath build \
-                   CODE_SIGN_IDENTITY="" \
-                   CODE_SIGNING_REQUIRED=NO \
-                   CODE_SIGNING_ALLOWED=NO
+        # Tìm tệp .xcworkspace hoặc .xcodeproj trong dự án
+        PROJECT_FILE=$(find . -maxdepth 2 -name "*.xcworkspace" -o -name "*.xcodeproj" | head -n 1)
         
+        if [ -n "$PROJECT_FILE" ]; then
+          echo "Found project: $PROJECT_FILE"
+          xcodebuild -workspace "$PROJECT_FILE" -scheme "boringNotch" -configuration Release -derivedDataPath build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO || \
+          xcodebuild -project "$PROJECT_FILE" -scheme "boringNotch" -configuration Release -derivedDataPath build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+        else
+          echo "No project file found, building via swift build..."
+          swift build -c release
+        fi
+
+    - name: Prepare Output
+      run: |
         mkdir -p output
-        cp -R build/Build/Products/Release/boringNotch.app output/
+        if [ -d "build/Build/Products/Release/boringNotch.app" ]; then
+          cp -R build/Build/Products/Release/boringNotch.app output/
+        elif [ -d "build/Build/Products/Release/BoringNotch.app" ]; then
+          cp -R build/Build/Products/Release/BoringNotch.app output/
+        else
+          find build/ -name "*.app" -exec cp -R {} output/ \;
+        fi
 
     - name: Upload App Artifact
       uses: actions/upload-artifact@v4
       with:
         name: BoringNotch-SSD-Eject
-        path: output/boringNotch.app
+        path: output/
